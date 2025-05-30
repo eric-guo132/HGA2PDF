@@ -8,6 +8,7 @@
 #define IDD_HGA2PDF_DIALOG              102
 #define IDR_MAINFRAME                   128
 #define IDC_COMBO1                      1000
+#define IDC_BTN_TRANS					1001
 
 // Next default values for new objects
 // 

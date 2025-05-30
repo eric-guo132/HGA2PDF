@@ -12,7 +12,6 @@
 #define new DEBUG_NEW
 #endif
 
-
 // 用于应用程序“关于”菜单项的 CAboutDlg 对话框
 
 class CAboutDlg : public CDialogEx
@@ -65,6 +64,7 @@ BEGIN_MESSAGE_MAP(CHGA2PDFDlg, CDialogEx)
 	ON_WM_SYSCOMMAND()
 	ON_WM_PAINT()
 	ON_WM_QUERYDRAGICON()
+	ON_BN_CLICKED(IDC_BTN_TRANS, &CHGA2PDFDlg::OnBtnClickedTrans)
 END_MESSAGE_MAP()
 
 
@@ -157,6 +157,24 @@ HCURSOR CHGA2PDFDlg::OnQueryDragIcon()
 	return static_cast<HCURSOR>(m_hIcon);
 }
 
+void CHGA2PDFDlg::OnBtnClickedTrans()
+{
+	int nSel = m_pComboExcel->GetCurSel();
+	CString strText;
+	if (nSel != CB_ERR) {
+		m_pComboExcel->GetLBText(nSel, strText);
+		if (transform.Transform2PDF(strText.GetBuffer())) 
+		{
+			AfxMessageBox(L"导出成功！");
+
+		}
+		else
+		{
+			AfxMessageBox(L"导出失败！");
+		}	
+	}
+}
+
 void CHGA2PDFDlg::LoadExcelFileList()
 {
 	if (m_pComboExcel == NULL)
@@ -166,7 +184,7 @@ void CHGA2PDFDlg::LoadExcelFileList()
 	m_pComboExcel->ResetContent();
 
 	// 设置搜索路径和文件模式
-	CString strPath = _T("D:\\ivs\\*.xlsx*");  // 匹配.xls和.xlsx文件
+	CString strPath = _T("D:\\ivs\\*.xlsx");  // 匹配.xls和.xlsx文件
 
 	CFileFind finder;
 	BOOL bWorking = finder.FindFile(strPath);

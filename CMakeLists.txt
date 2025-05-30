@@ -22,6 +22,18 @@ if(MSVC)
 endif()
 
 
+# 添加头文件搜索路径
+include_directories(${CMAKE_SOURCE_DIR}/3rd/libxl/include_cpp)
+include_directories(${CMAKE_SOURCE_DIR}/3rd/pdf/include)
+
+# 添加库搜索路径
+link_directories(${CMAKE_SOURCE_DIR}/3rd/libxl/lib64)
+link_directories(${CMAKE_SOURCE_DIR}/3rd/pdf/lib)
+
+
+
+
+
 # 加载源码文件
 file(GLOB_RECURSE SRC_FILES
     src/*.cpp
@@ -38,6 +50,7 @@ endforeach()
 
 # 加入所有源码（含.rc）
 add_executable(HGA2PDF WIN32 ${SRC_FILES} ${RESOURCE_FILES})
+
 
 # 设置宏定义
 target_compile_definitions(HGA2PDF PRIVATE 
@@ -60,7 +73,35 @@ set_target_properties(HGA2PDF PROPERTIES
 
 # 链接基本库
 target_link_libraries(HGA2PDF PRIVATE
-    user32 gdi32 ole32 oleaut32 uuid shell32 comctl32 comdlg32
+    user32 gdi32 ole32 oleaut32 uuid shell32 comctl32 comdlg32 libxl hpdf
 )
 
+
+
 target_compile_features(HGA2PDF PRIVATE cxx_std_17)
+
+# 拷贝 DLL 到运行目录（通常是 ${CMAKE_RUNTIME_OUTPUT_DIRECTORY}）
+add_custom_command(TARGET HGA2PDF POST_BUILD
+    COMMAND ${CMAKE_COMMAND} -E copy_if_different
+            ${CMAKE_SOURCE_DIR}/3rd/libxl/lib64/libxl.dll
+            $<TARGET_FILE_DIR:HGA2PDF>
+)
+
+add_custom_command(TARGET HGA2PDF POST_BUILD
+    COMMAND ${CMAKE_COMMAND} -E copy_if_different
+            ${CMAKE_SOURCE_DIR}/3rd/pdf/lib/hpdf.dll
+            $<TARGET_FILE_DIR:HGA2PDF>
+)
+
+add_custom_command(TARGET HGA2PDF POST_BUILD
+    COMMAND ${CMAKE_COMMAND} -E copy_if_different
+            ${CMAKE_SOURCE_DIR}/3rd/pdf/lib/zlibd.dll
+            $<TARGET_FILE_DIR:HGA2PDF>
+)
+
+add_custom_command(TARGET HGA2PDF POST_BUILD
+    COMMAND ${CMAKE_COMMAND} -E copy_if_different
+            ${CMAKE_SOURCE_DIR}/3rd/pdf/lib/libpng16d.dll
+            $<TARGET_FILE_DIR:HGA2PDF>
+)
+

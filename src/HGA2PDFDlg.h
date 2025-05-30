@@ -3,7 +3,7 @@
 //
 
 #pragma once
-
+#include "Xlsx2PDF.h"
 
 // CHGA2PDFDlg 对话框
 class CHGA2PDFDlg : public CDialogEx
@@ -30,11 +30,13 @@ protected:
 	afx_msg void OnSysCommand(UINT nID, LPARAM lParam);
 	afx_msg void OnPaint();
 	afx_msg HCURSOR OnQueryDragIcon();
+	afx_msg void OnBtnClickedTrans();
 	DECLARE_MESSAGE_MAP()
 private:
 	void LoadExcelFileList();
 
 
+	Xlsx2PDF transform;
 
 	CComboBox* m_pComboExcel;
 };
