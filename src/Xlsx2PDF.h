@@ -35,6 +35,7 @@ private:
 	std::wstring RemoveExtension(const std::wstring& fileName);
 	std::string WStringToString(const std::wstring& wstr);
 	std::string GetAvailableSavePath(const std::wstring& fileName, const std::string& directory = "D:\\IVS\\");
+	void draw_image(HPDF_Doc pdf, HPDF_Page   page, const char* image_path, float x, float y, const char* image_type);
 	
 	
 };

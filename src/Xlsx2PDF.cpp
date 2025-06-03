@@ -1,5 +1,6 @@
 #include "pch.h"
 #include "Xlsx2PDF.h"
+#include <io.h>
 #include <filesystem>
 
 namespace fs = std::filesystem;
@@ -239,6 +240,9 @@ bool Xlsx2PDF::OutPDF(std::wstring fileName)
     HPDF_Page_LineTo(page[iPageNum], width - 40, 50);
     HPDF_Page_Stroke(page[iPageNum]);
 
+    draw_image(pdf, page[0], "D:\\IVS\\logo.png", 30, height - 45, "png");
+    draw_image(pdf, page[0], "D:\\IVS\\logo.jpg", 30, height - 45, "jpg");
+
     std::string savePath = GetAvailableSavePath(fileName);
     HPDF_STATUS errorStatus = HPDF_SaveToFile(pdf, savePath.c_str());
     if (errorStatus != HPDF_OK) {
@@ -284,5 +288,16 @@ std::string Xlsx2PDF::GetAvailableSavePath(const std::wstring& fileName, const s
     }
 
     return savePath;
+}
+
+void Xlsx2PDF::draw_image(HPDF_Doc pdf, HPDF_Page page, const char* image_path, float x, float y, const char* image_type)
+{
+    if (access(image_path, 0) != -1)
+    {
+        HPDF_Image image = nullptr;
+        if (!strncmp(image_type, "jpg", 3)) image = HPDF_LoadJpegImageFromFile(pdf, image_path);
+        if (!strncmp(image_type, "png", 3)) image = HPDF_LoadPngImageFromFile(pdf, image_path);
+        if (image) HPDF_Page_DrawImage(page, image, x, y, HPDF_Image_GetWidth(image), HPDF_Image_GetHeight(image));
+    }
 }
 
