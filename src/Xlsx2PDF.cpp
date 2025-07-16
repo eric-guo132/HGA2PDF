@@ -2,6 +2,11 @@
 #include "Xlsx2PDF.h"
 #include <io.h>
 #include <filesystem>
+#include <fstream>
+#include <sstream>
+#include <string>
+#include <vector>
+#include <iostream>
 
 namespace fs = std::filesystem;
 
@@ -15,8 +20,9 @@ Xlsx2PDF::~Xlsx2PDF()
 
 bool Xlsx2PDF::Transform2PDF(std::wstring fileName)
 {
+    CString name = L"D:\\IVS\\HGADATA_20250627_112147.csv";
     allhgadata.clear();
-    if (Xlsxpraser(fileName))
+    if (CsvParser(name.GetString()))
     {
         if (OutPDF(RemoveExtension(fileName)))
         {
@@ -28,32 +34,93 @@ bool Xlsx2PDF::Transform2PDF(std::wstring fileName)
 
 bool Xlsx2PDF::Xlsxpraser(std::wstring fileName)
 {
-    std::wstring file = L"D:\\IVS\\" + fileName;
+    std::wstring file = fileName;
     Book* book = xlCreateXMLBook();
     if (book)
     {
         if (book->load(file.c_str()))
         {
             Sheet* sheet = book->getSheet(0);
-            if (sheet)
+            for (int row = 1; row < sheet->lastRow(); row++)
             {
-                for (int row = 1; row < sheet->lastRow(); row++)
+                if (sheet->readStr(row, 0))
                 {
-                    if (sheet->readStr(row, 0))
-                    {
-                        HGAData hgadata;
-                        hgadata.label = sheet->readStr(row, 0);
-                        hgadata.airvalue = sheet->readStr(row, 1);
-                        hgadata.threshold = sheet->readStr(row, 2);
-                        allhgadata.push_back(hgadata);
-                    }
+                    HGAData hgadata;
+                    hgadata.label = sheet->readStr(row, 0);
+                    hgadata.valid = sheet->readStr(row, 1);
+                    hgadata.pass = sheet->readStr(row, 2);
+                    hgadata.threshold = sheet->readStr(row, 3);
+                    hgadata.value = sheet->readStr(row, 4);
+                    hgadata.test_abs = sheet->readStr(row, 5);
+                    hgadata.abs = sheet->readStr(row, 6);
+                    hgadata.oxy = sheet->readStr(row, 7);
+                    hgadata.lt = sheet->readStr(row, 8);
+                    hgadata.diameter = sheet->readStr(row, 9);
+                    hgadata.path_length = sheet->readStr(row, 10);
+                    hgadata.wall_thickness = sheet->readStr(row, 11);
+                    hgadata.set_speed = sheet->readStr(row, 12);
+                    hgadata.test_speed = sheet->readStr(row, 13);
+                    hgadata.time = sheet->readStr(row, 14);
+                    hgadata.real_time = sheet->readStr(row, 15);
+                 /*   hgadata.warn_code = sheet->readStr(row, 16);
+                    hgadata.err_code = sheet->readStr(row, 17);
+                    hgadata.mode = sheet->readStr(row, 18);*/
+                    //hgadata.reserved = sheet->readStr(row, 19);
+                    allhgadata.push_back(hgadata);
                 }
-                return true;
             }
+            return true;
         }
         book->release();
     }
     return false;
+}
+
+bool Xlsx2PDF::CsvParser(const std::wstring& fileName)
+{
+    std::ifstream file(fileName);
+    if (!file.is_open()) {
+
+        return false;
+    }
+
+    std::string line;
+    int row = 0;
+
+    while (std::getline(file, line)) {
+        // 跳过表头
+        if (row++ == 0) continue;
+
+        std::vector<std::string> fields = split(line, ',');
+
+        if (fields.size() < 19) continue;  // 不足19列不处理
+
+        HGAData hgadata;
+        hgadata.label = StringToWString(fields[0]);
+        hgadata.valid = StringToWString(fields[1]);
+        hgadata.pass = StringToWString(fields[2]);
+        hgadata.threshold = StringToWString(fields[3]);
+        hgadata.value = StringToWString(fields[4]);
+        hgadata.test_abs = StringToWString(fields[5]);
+        hgadata.abs = StringToWString(fields[6]);
+        hgadata.oxy = StringToWString(fields[7]);
+        hgadata.lt = StringToWString(fields[8]);
+        hgadata.diameter = StringToWString(fields[9]);
+        hgadata.path_length = StringToWString(fields[10]);
+        hgadata.wall_thickness = StringToWString(fields[11]);
+        hgadata.set_speed = StringToWString(fields[12]);
+        hgadata.test_speed = StringToWString(fields[13]);
+        hgadata.time = StringToWString(fields[14]);
+        hgadata.real_time = StringToWString(fields[15]);
+        hgadata.warn_code = StringToWString(fields[16]);
+        hgadata.err_code = StringToWString(fields[17]);
+        hgadata.mode = StringToWString(fields[18]);
+
+
+        allhgadata.push_back(hgadata);
+    }
+
+    return true;
 }
 
 void CALLBACK error_handler(HPDF_STATUS error_no, HPDF_STATUS detail_no, void* user_data)
@@ -88,7 +155,7 @@ bool Xlsx2PDF::OutPDF(std::wstring fileName)
         HPDF_Free(pdf);
         return false;
     }
-  
+
     HPDF_Font def_font;
     HPDF_UseCNSEncodings(pdf);
     HPDF_UseCNSFonts(pdf);
@@ -101,113 +168,169 @@ bool Xlsx2PDF::OutPDF(std::wstring fileName)
     width = HPDF_Page_GetWidth(page[iPageNum]);
 
     //bottom line
-    HPDF_REAL leftLine   = 20;
-    HPDF_REAL rightLine  = width - 40;
-    HPDF_REAL topLine    = height - 130;
+    HPDF_REAL leftLine = 20;
+    HPDF_REAL rightLine = width - 40;
+    HPDF_REAL topLine = height - 130;
     HPDF_REAL bottomLine = 80;
     //Print the rectangle of the page
     HPDF_Page_SetLineWidth(page[iPageNum], 0.1);
     HPDF_Page_Rectangle(page[iPageNum], leftLine, bottomLine, rightLine, topLine);
     HPDF_Page_Stroke(page[iPageNum]);
- 
+
     string page_title = "HGA数据统计";
     tw = HPDF_Page_TextWidth(page[iPageNum], page_title.c_str());
     HPDF_Page_BeginText(page[iPageNum]);
     HPDF_Page_TextOut(page[iPageNum], (width - tw) / 2, height - 30, page_title.c_str());
     HPDF_Page_EndText(page[iPageNum]);
 
-   
 
-    HPDF_Page_SetFontAndSize(page[iPageNum], def_font, 9);
-    HPDF_REAL FirstSplitLine = 60;
-    HPDF_REAL SecSplitLine = 280;
 
+    const int columnCount = 16;
+    const char* titles[columnCount] = {
+        "序号", "有效性", "合格", "阈值", "检测值", "检测吸光度", "吸光度", "氧气浓度", "透光率", "瓶子直径",
+        "有效光程", "瓶子壁厚", "设定线速度", "检测线速度", "检测时间", "实际时间"
+    };
+
+    HPDF_REAL usableWidth = rightLine - leftLine;
+
+    // 整数等分，每列宽度
+    int baseWidth = (int)(usableWidth / columnCount); // 26
+    int extra = (int)(usableWidth)-baseWidth * columnCount; // 剩余多出的宽度
+
+    std::vector<int> colWidths(columnCount, baseWidth);
+    colWidths[0] += extra;  // 第1列多出一点
+
+    // 计算所有列的起点
+    std::vector<HPDF_REAL> colStartX(columnCount + 1);
+    colStartX[0] = leftLine;
+    for (int i = 1; i <= columnCount; ++i) {
+        colStartX[i] = colStartX[i - 1] + colWidths[i - 1];
+    }
+
+    // --- 画横线
     HPDF_Page_SetRGBStroke(page[iPageNum], 0, 0, 0);
     HPDF_Page_MoveTo(page[iPageNum], 20, height - 68);
     HPDF_Page_LineTo(page[iPageNum], width - 20, height - 68);
-    HPDF_Page_MoveTo(page[iPageNum], FirstSplitLine, height - 50);
-    HPDF_Page_LineTo(page[iPageNum], FirstSplitLine, bottomLine);
-    HPDF_Page_MoveTo(page[iPageNum], SecSplitLine, height - 50);
-    HPDF_Page_LineTo(page[iPageNum], SecSplitLine, bottomLine);
- 
+
+    // --- 画竖线（共19条）
+    for (int i = 1; i < columnCount; ++i) {
+        HPDF_Page_MoveTo(page[iPageNum], colStartX[i], height - 50);
+        HPDF_Page_LineTo(page[iPageNum], colStartX[i], bottomLine);
+    }
+
     HPDF_Page_Stroke(page[iPageNum]);
 
+    // --- 写列标题
     HPDF_Page_BeginText(page[iPageNum]);
+    HPDF_Page_SetFontAndSize(page[iPageNum], def_font, 6);  // 字体略微调小
 
-    tw = HPDF_Page_TextWidth(page[iPageNum], "编号");
-    HPDF_Page_TextOut(page[iPageNum], (FirstSplitLine - tw) / 2 + 10, height - 61, "编号");
-   
-    tw = HPDF_Page_TextWidth(page[iPageNum], "空气值");
-    HPDF_Page_TextOut(page[iPageNum], (SecSplitLine - FirstSplitLine - tw) / 2 + FirstSplitLine, height - 61, "空气值");
+    for (int i = 0; i < columnCount; ++i) {
+        HPDF_REAL tw = HPDF_Page_TextWidth(page[iPageNum], titles[i]);
+        HPDF_REAL textX = colStartX[i] + (colWidths[i] - tw) / 2;
+        HPDF_Page_TextOut(page[iPageNum], textX, height - 61, titles[i]);
+    }
 
-    tw = HPDF_Page_TextWidth(page[iPageNum], "阈值");
-    HPDF_Page_TextOut(page[iPageNum], (width - 20- SecSplitLine - tw) / 2 + SecSplitLine, height - 61, "阈值");
     HPDF_Page_EndText(page[iPageNum]);
 
- 
 
     HPDF_REAL rowHeight = 25;
     HPDF_REAL currentHeight = 0;
     int iRowNum = 0;
 
-    if (allhgadata.size() > 0)
-    {
-        for (const HGAData& data : allhgadata) {
-            currentHeight = height - 70 - iRowNum * rowHeight;
-            if (currentHeight < bottomLine+5 )
-            {
-                //new page
-                iRowNum = 0;
-                iPageNum++;
-                page[iPageNum] = HPDF_AddPage(pdf);
-                currentHeight = height - 65 - iRowNum * rowHeight;
-                HPDF_Page_SetFontAndSize(page[iPageNum], def_font, 9);
-                HPDF_Page_SetSize(page[iPageNum], HPDF_PAGE_SIZE_A4, HPDF_PAGE_PORTRAIT);
-                height = HPDF_Page_GetHeight(page[iPageNum]);
-                width = HPDF_Page_GetWidth(page[iPageNum]);
+    for (int i = 0; i < allhgadata.size(); i++) {
+        HGAData data = allhgadata[i];
+        currentHeight = height - 70 - iRowNum * rowHeight;
 
-                HPDF_Page_SetLineWidth(page[iPageNum], 0.1);
-                HPDF_Page_Rectangle(page[iPageNum], 20, bottomLine, width - 40, height - 130);
-                HPDF_Page_Stroke(page[iPageNum]);
-                HPDF_Page_SetRGBStroke(page[iPageNum], 0, 0, 0);
-                HPDF_Page_MoveTo(page[iPageNum], 20, height - 68);
-                HPDF_Page_LineTo(page[iPageNum], width - 20, height - 68);
-                HPDF_Page_MoveTo(page[iPageNum], FirstSplitLine, height - 50);
-                HPDF_Page_LineTo(page[iPageNum], FirstSplitLine, bottomLine);
-                HPDF_Page_MoveTo(page[iPageNum], SecSplitLine, height - 50);
-                HPDF_Page_LineTo(page[iPageNum], SecSplitLine, bottomLine);
+        if (currentHeight < bottomLine + 5) {
+            // === 换页 ===
+            iRowNum = 0;
+            iPageNum++;
+            page[iPageNum] = HPDF_AddPage(pdf);
+            HPDF_Page_SetSize(page[iPageNum], HPDF_PAGE_SIZE_A4, HPDF_PAGE_PORTRAIT);
+            height = HPDF_Page_GetHeight(page[iPageNum]);
+            width = HPDF_Page_GetWidth(page[iPageNum]);
 
-                HPDF_Page_Stroke(page[iPageNum]);
-
-                HPDF_Page_BeginText(page[iPageNum]);
-
-                tw = HPDF_Page_TextWidth(page[iPageNum], "编号");
-                HPDF_Page_TextOut(page[iPageNum], (FirstSplitLine  - tw) / 2 + 10, height - 61, "编号");
-
-                tw = HPDF_Page_TextWidth(page[iPageNum], "空气值");
-                HPDF_Page_TextOut(page[iPageNum], (SecSplitLine - FirstSplitLine - tw) / 2 + FirstSplitLine, height - 61, "空气值");
-
-                tw = HPDF_Page_TextWidth(page[iPageNum], "阈值");
-                HPDF_Page_TextOut(page[iPageNum], (width - 20 - SecSplitLine - tw) / 2 + SecSplitLine, height - 61, "阈值");
-                HPDF_Page_EndText(page[iPageNum]);
-               
-            }
-            HPDF_Page_BeginText(page[iPageNum]);
-            tw = HPDF_Page_TextWidth(page[iPageNum], WStringToString(data.label).c_str());
-            HPDF_Page_TextOut(page[iPageNum], (FirstSplitLine - tw) / 2 + 10, currentHeight - 12, WStringToString(data.label).c_str());
-            tw = HPDF_Page_TextWidth(page[iPageNum], WStringToString(data.airvalue).c_str());
-            HPDF_Page_TextOut(page[iPageNum], (SecSplitLine - FirstSplitLine - tw) / 2 + FirstSplitLine, currentHeight - 12, WStringToString(data.airvalue).c_str());
-            tw = HPDF_Page_TextWidth(page[iPageNum], WStringToString(data.threshold).c_str());
-            HPDF_Page_TextOut(page[iPageNum], (width - 20 - SecSplitLine - tw) / 2 + SecSplitLine, currentHeight - 12, WStringToString(data.threshold).c_str());
-       
-            iRowNum++;
-            HPDF_Page_EndText(page[iPageNum]);
-            HPDF_Page_SetRGBStroke(page[iPageNum], 0, 0, 0);
-            HPDF_Page_MoveTo(page[iPageNum], 20, currentHeight - 20);
-            HPDF_Page_LineTo(page[iPageNum], width - 20, currentHeight - 20);
+            HPDF_Page_SetFontAndSize(page[iPageNum], def_font, 9);
+            HPDF_Page_SetLineWidth(page[iPageNum], 0.1);
+            HPDF_Page_Rectangle(page[iPageNum], 20, bottomLine, width - 40, height - 130);
             HPDF_Page_Stroke(page[iPageNum]);
-          
+
+            // 列宽重新计算
+            HPDF_REAL usableWidth = width - 40 - 20; // right - left
+            int baseWidth = (int)(usableWidth / columnCount);
+            int extra = (int)usableWidth - baseWidth * columnCount;
+            std::vector<int> colWidths(columnCount, baseWidth);
+            colWidths[0] += extra;
+            std::vector<HPDF_REAL> colStartX(columnCount + 1);
+            colStartX[0] = 20;
+            for (int k = 1; k <= columnCount; ++k)
+                colStartX[k] = colStartX[k - 1] + colWidths[k - 1];
+
+            // --- 列线 ---
+            HPDF_Page_SetRGBStroke(page[iPageNum], 0, 0, 0);
+            HPDF_Page_MoveTo(page[iPageNum], 20, height - 68);
+            HPDF_Page_LineTo(page[iPageNum], width - 20, height - 68);
+            for (int j = 1; j < columnCount; ++j) {
+                HPDF_Page_MoveTo(page[iPageNum], colStartX[j], height - 50);
+                HPDF_Page_LineTo(page[iPageNum], colStartX[j], bottomLine);
+            }
+            HPDF_Page_Stroke(page[iPageNum]);
+
+            // --- 表头 ---
+            HPDF_Page_BeginText(page[iPageNum]);
+            HPDF_Page_SetFontAndSize(page[iPageNum], def_font, 6);
+            for (int j = 0; j < columnCount; ++j) {
+                std::string text = titles[j];
+                HPDF_REAL tw = HPDF_Page_TextWidth(page[iPageNum], text.c_str());
+                HPDF_REAL textX = colStartX[j] + (colWidths[j] - tw) / 2;
+                HPDF_Page_TextOut(page[iPageNum], textX, height - 61, text.c_str());
+            }
+            HPDF_Page_EndText(page[iPageNum]);
         }
+
+        // --- 写一行数据 ---
+        HPDF_Page_BeginText(page[iPageNum]);
+        HPDF_Page_SetFontAndSize(page[iPageNum], def_font, 8);
+
+
+        for (int j = 0; j < columnCount; ++j) {
+            std::string text;
+            switch (j) {
+            case 0:  text = WStringToString(data.label); break;
+            case 1:  text = WStringToString(data.valid); break;
+            case 2:  text = WStringToString(data.pass); break;
+            case 3:  text = WStringToString(data.threshold); break;
+            case 4:  text = WStringToString(data.value); break;
+            case 5:  text = WStringToString(data.test_abs); break;
+            case 6:  text = WStringToString(data.abs); break;
+            case 7:  text = WStringToString(data.oxy); break;
+            case 8:  text = WStringToString(data.lt); break;
+            case 9:  text = WStringToString(data.diameter); break;
+            case 10: text = WStringToString(data.path_length); break;
+            case 11: text = WStringToString(data.wall_thickness); break;
+            case 12: text = WStringToString(data.set_speed); break;
+            case 13: text = WStringToString(data.test_speed); break;
+            case 14: text = WStringToString(data.time); break;
+            case 15: text = WStringToString(data.real_time); break;
+            case 16: text = WStringToString(data.warn_code); break;
+            case 17: text = WStringToString(data.err_code); break;
+            case 18: text = WStringToString(data.mode); break;
+            default: text = ""; break;
+            }
+            HPDF_REAL tw = HPDF_Page_TextWidth(page[iPageNum], text.c_str());
+            HPDF_REAL textX = colStartX[j] + (colWidths[j] - tw) / 2;
+            HPDF_Page_TextOut(page[iPageNum], textX, currentHeight - 12, text.c_str());
+        }
+
+      
+
+        iRowNum++;
+        // --- 下划线分隔 ---
+        HPDF_Page_EndText(page[iPageNum]);
+        HPDF_Page_SetRGBStroke(page[iPageNum], 0, 0, 0);
+        HPDF_Page_MoveTo(page[iPageNum], 20, currentHeight - 20);
+        HPDF_Page_LineTo(page[iPageNum], width - 20, currentHeight - 20);
+        HPDF_Page_Stroke(page[iPageNum]);
     }
 
     for (int i = 0; i <= iPageNum; ++i)
@@ -224,7 +347,7 @@ bool Xlsx2PDF::OutPDF(std::wstring fileName)
 
     HPDF_Page_BeginText(page[iPageNum]);
     HPDF_Page_MoveTextPos(page[iPageNum], 60, height - 80);
-   
+
     HPDF_Page_TextOut(page[iPageNum], 40, 50, "操作人及日期:");
     HPDF_Page_EndText(page[iPageNum]);
     tw = HPDF_Page_TextWidth(page[iPageNum], "操作人及日期:");
@@ -240,8 +363,8 @@ bool Xlsx2PDF::OutPDF(std::wstring fileName)
     HPDF_Page_LineTo(page[iPageNum], width - 40, 50);
     HPDF_Page_Stroke(page[iPageNum]);
 
-    draw_image(pdf, page[0], "D:\\IVS\\logo.png", 30, height - 45, "png");
-    draw_image(pdf, page[0], "D:\\IVS\\logo.jpg", 30, height - 45, "jpg");
+    //draw_image(pdf, page[0], "D:\\IVS\\logo.png", 30, height - 45, "png");
+    //draw_image(pdf, page[0], "D:\\IVS\\logo.jpg", 30, height - 45, "jpg");
 
     std::string savePath = GetAvailableSavePath(fileName);
     HPDF_STATUS errorStatus = HPDF_SaveToFile(pdf, savePath.c_str());
@@ -252,6 +375,18 @@ bool Xlsx2PDF::OutPDF(std::wstring fileName)
     HPDF_Free(pdf);
 
     return true;
+}
+
+std::vector<std::string> Xlsx2PDF::split(const std::string& line, char delimiter) {
+    std::vector<std::string> result;
+    std::istringstream ss(line);
+    std::string item;
+
+    while (std::getline(ss, item, delimiter)) {
+        result.push_back(item);
+    }
+
+    return result;
 }
 
 std::wstring Xlsx2PDF::RemoveExtension(const std::wstring& fileName)
@@ -274,6 +409,20 @@ std::string Xlsx2PDF::WStringToString(const std::wstring& wstr)
     WideCharToMultiByte(CP_UTF8, 0, wstr.c_str(), -1,
         &strTo[0], size_needed, nullptr, nullptr);
     return strTo;
+}
+
+std::wstring Xlsx2PDF::StringToWString(const std::string& wstr)
+{
+    if(wstr.empty()) return L"";
+
+    int size_needed = MultiByteToWideChar(
+        CP_UTF8, 0, wstr.c_str(), -1, nullptr, 0
+    );
+    std::wstring wstrTo(size_needed - 1, 0);
+    MultiByteToWideChar(
+        CP_UTF8, 0, wstr.c_str(), -1,
+        &wstrTo[0], size_needed);
+    return wstrTo;
 }
 
 std::string Xlsx2PDF::GetAvailableSavePath(const std::wstring& fileName, const std::string& directory)
