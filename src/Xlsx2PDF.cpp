@@ -123,16 +123,11 @@ bool Xlsx2PDF::CsvParser(const std::wstring& fileName)
     return true;
 }
 
-void CALLBACK error_handler(HPDF_STATUS error_no, HPDF_STATUS detail_no, void* user_data)
+
+void error_handler(HPDF_STATUS error_no, HPDF_STATUS detail_no, void* user_data)
 {
-    printf("ERROR: error_no=%04X, detail_no=%u\n", (HPDF_UINT)error_no,
-        (HPDF_UINT)detail_no);
-    HPDF_UINT8 errorNum = (HPDF_UINT8)error_no;
-    if (errorNum > 117)
-        errorNum = 0;
-    jmp_buf env;
-   
-    longjmp(env, 1);
+    printf("ERROR: error_no=%04X, detail_no=%d\n", (unsigned int)error_no, (int)detail_no);
+    longjmp(*(jmp_buf*)user_data, 1);  // 如果使用 setjmp/longjmp
 }
 
 bool Xlsx2PDF::OutPDF(std::wstring fileName)
@@ -363,8 +358,8 @@ bool Xlsx2PDF::OutPDF(std::wstring fileName)
     HPDF_Page_LineTo(page[iPageNum], width - 40, 50);
     HPDF_Page_Stroke(page[iPageNum]);
 
-    //draw_image(pdf, page[0], "D:\\IVS\\logo.png", 30, height - 45, "png");
-    //draw_image(pdf, page[0], "D:\\IVS\\logo.jpg", 30, height - 45, "jpg");
+    draw_image(pdf, page[0], "D:\\IVS\\logo.png", 30, height - 45, "png");
+    draw_image(pdf, page[0], "D:\\IVS\\logo.jpg", 30, height - 45, "jpg");
 
     std::string savePath = GetAvailableSavePath(fileName);
     HPDF_STATUS errorStatus = HPDF_SaveToFile(pdf, savePath.c_str());

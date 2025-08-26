@@ -59,6 +59,7 @@ TestResult.xml
 nunit-*.xml
 
 # Build Results of an ATL Project
+build/
 [Dd]ebugPS/
 [Rr]eleasePS/
 dlldata.c
