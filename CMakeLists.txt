@@ -75,6 +75,11 @@ set_target_properties(HGA2PDF PROPERTIES
 target_link_libraries(HGA2PDF PRIVATE
     user32 gdi32 ole32 oleaut32 uuid shell32 comctl32 comdlg32 libxl hpdf
 )
+else()
+    # 32位架构的库
+    target_link_libraries(HGA2PDF PRIVATE
+        libxl32
+        libhpdf
 
 
 
